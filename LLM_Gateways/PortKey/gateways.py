@@ -93,3 +93,117 @@ scenarios = [
     ("alice", "enterprise-rag",   "Explain Kubernetes NetworkPolicy"),   # same user, diff Q
 ]
 
+for user, feature, q in scenarios:
+    t0 = time.time()
+    r = portkey.with_options(
+        metadata={
+            "_user":       user,          # powers per-user analytics in dashboard
+            "session_id":  session,
+            "feature":     feature,
+            "environment": "notebook"
+        }
+    ).chat.completions.create(
+        model=GROQ_MODEL,
+        messages=[{"role": "user", "content": q}]
+    )
+    ms = (time.time() - t0) * 1000
+    print(f"\n👤 {user:8s} | 🔧 {feature:18s} | {ms:.0f}ms")
+    print(f"  Q: {q}")
+    print(f"  A: {r.choices[0].message.content[:120]}...")
+
+
+retry_config = {
+    "retry": {
+        "attempts": 3,
+        "on_status_codes": [429, 500, 502, 503, 504]
+    }
+}
+
+portkey_retry = Portkey(api_key=PORTKEY_API_KEY, config=retry_config)
+
+section("EXP 3 — Automatic Retries")
+print("Config: 3 retry attempts on [429, 500, 502, 503, 504]")
+print("Retries fire automatically on failure — transparent to your code\n")
+
+
+try:
+    t0 = time.time()
+    r = portkey_retry.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=[{"role": "user", "content": "What is a AI?"}]
+    )
+    ms = (time.time() - t0) * 1000
+    print(f"✅ Succeeded in {ms:.0f}ms")
+    print(f"   {r.choices[0].message.content[:300]}")
+    print("\nRetry sequence if Groq had failed:")
+    print("  Attempt 1 → 429 → wait 1s → Attempt 2 → 429 → wait 2s → Attempt 3")
+    print("  Your code only sees the final success or the last failure")
+except Exception as e:
+    print(f"❌ All attempts failed: {e}")
+
+timeout_config = {"request_timeout": 10000}   # 10 seconds in ms
+
+portkey_timeout = Portkey(api_key=PORTKEY_API_KEY, config=timeout_config)
+
+##################################################################################################
+
+section("EXP 4 — Request Timeouts")
+print("Timeout: 10,000ms (10 seconds). Portkey returns HTTP 408 if exceeded.\n")
+
+try:
+    t0 = time.time()
+    r = portkey_timeout.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=[{"role": "user", "content": "Explain Kubernetes networking in 2 sentences."}]
+    )
+    ms = (time.time() - t0) * 1000
+    print(f"✅ Response in {ms:.0f}ms (within 10s timeout)")
+    print(f"   {r.choices[0].message.content}")
+except Exception as e:
+    print(f"⏱  Timed out: {e}")
+    print("   Portkey issued a 408. Pair with fallback to auto-switch providers on timeout.")
+
+print("\n--- Combining timeout + retry (production pattern) ---")
+combined = {
+    "request_timeout": 10000,
+    "retry": {"attempts": 2, "on_status_codes": [408, 429, 503]}
+}
+print(json.dumps(combined, indent=2))
+
+##################################################################################################
+
+# ── Part 2: FORCED fallback — bad primary key triggers real failover ──
+print("\n\n--- FORCED FALLBACK DEMO ---")
+print("Primary target uses a deliberately invalid Groq API key.")
+print("Groq returns 401 → Portkey detects non-2xx → fallback fires automatically.\n")
+
+forced_fallback_config = {
+    "strategy": {"mode": "fallback"},
+    "targets": [
+        {
+            "provider": "groq",
+            "api_key": "gsk_FAKE_INVALID_KEY_THIS_WILL_FAIL",   # bad key → 401 from Groq
+            "override_params": {"model": "llama-3.3-70b-versatile"}
+        },
+        {"override_params": {"model": GROQ_MODEL_SMALL}}         # real key via virtual key
+    ]
+}
+
+portkey_forced = Portkey(api_key=PORTKEY_API_KEY, config=forced_fallback_config)
+
+try:
+    t0 = time.time()
+    r = portkey_forced.chat.completions.create(
+        messages=[{"role": "user", "content": "What is ge ai?"}]
+    )
+    ms = (time.time() - t0) * 1000
+    print(f"✅ Got a response in {ms:.0f}ms despite the bad primary key!")
+    print(f"   {r.choices[0].message.content[:250]}")
+    print("\n→ Check Portkey Logs: attempt 1 shows FAILED (401), attempt 2 shows SUCCEEDED")
+    print("   The fallback fired automatically — app code never saw the error.")
+except Exception as e:
+    print(f"❌ Both targets failed: {e}")
+
+
+# Only fall back on rate limits and server errors
+"strategy": {"mode": "fallback", "on_status_codes": [429, 503]}
