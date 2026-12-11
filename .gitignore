@@ -1,0 +1,16 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# Editor / tool folders
+.vscode/
+.serena/
+.DS_Store
