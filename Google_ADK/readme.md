@@ -91,3 +91,56 @@ root_agent = Agent(
 )
 ```
 
+# SESSIONS, RUNNERS and EVENT DRIVEN ARCHITECTURE in Google ADK
+- Sessions are a way to keep track of the state of an agent across multiple runs.
+- Runners are a way to run an agent in a specific context.
+- Event Driven Architecture is a way to design an agent that responds to events.
+- Since LLM is Stateless, we need to maintain the state of the agent across multiple runs. We can do this by using Sessions.
+
+- In one event, 
+    - we can run multiple agents in parallel and combine their results.
+    - we can run an agent and wait for its result before running the next agent.
+    - we can run an agent and return its result immediately without waiting for it to finish.
+
+    - Event ID, Invocation ID, Branch, Timestamp, Author are some of the metadata that we can use to keep track of the state of an agent across multiple runs.
+
+## What is a Session Service ?
+- We now know a session holds a conversation, and its history is a lsit of events. But two questions remain:
+* Where are session stored ? In memory in a afile, in a database, in the cloud?
+* Who creates them, fetches them, adds new event to them and deletes them ?
+
+THe answer to bot is the SessionService.
+
+A SessionService is the componenet that store session and manages them:
+it create, retrieves, updates and deletes them.
+
+### What it does ?
+- create_session() - creates a new session and returns its ID
+- get_session(session_id) - retrieves a session by its ID
+- update_session(session_id, event) - adds a new event to a session
+- delete_session(session_id) - deletes a session by its ID
+- append_event(session_id, event) - adds a new event to a session
+
+### Types of SessionService
+- InMemorySessionService - stores sessions in memory -> Python Memory (RAM) -> It doesn't survive restart.
+- FileSessionService - stores sessions in a file
+- DatabaseSessionService - stores sessions in a database
+- VertexSessionService - stores sessions in the cloud
+
+## RUNNERS
+The Runner is the part fo ASK that executes a conversation turn.
+You give it a user's message and say which session it belongs to.
+I does all the work needed to producr an answer, and records every step in that session.
+
+## How to create a Runner ?
+- We can create a Runner by using the Runner class and passing it a SessionService and an
+    Agent.
+    
+    ```python
+    from google_adk import Runner, InMemorySessionService
+    session_service = InMemorySessionService()
+    runner = Runner(session_service=session_service, agent=root_agent, app_name="root_agent_app")
+
+    runner.run(user_id= "ankit", session_id="session_1", message="Hello, I want to know about the course on Python programming.")
+```
+
