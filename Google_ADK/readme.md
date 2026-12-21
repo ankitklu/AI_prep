@@ -142,5 +142,28 @@ I does all the work needed to producr an answer, and records every step in that 
     runner = Runner(session_service=session_service, agent=root_agent, app_name="root_agent_app")
 
     runner.run(user_id= "ankit", session_id="session_1", message="Hello, I want to know about the course on Python programming.")
-```
+    
+
+# Memory - SHort Term Memory and Long Term Memory
+
+What it holds , Named Key Value Pairs, Memory
+
+- Planned in advance -> Yes, you choose the keys -> No, whatever was said is kept
+- How it's written -> Your tool or code sets a key -> add_session_to_memory/add_events_to_memory
+
+- How the agent reads it ? Directly e.g. {user: diet} in the instruction -> By searching: load_memory/preload_memory
+- What the model gets -> The exact value, every turn -> Onlly the search results, when searched
+- Precision -> Exact, no mistakes -> Approximate, may be wrong
+- Lasts -> Until the session is deleted -> Forever, until deleted
+- Stored by -> SessionService -> MemoryService
+Cade exmaple -> user:diet="vegan" -> user:diet= "vegan", user:age="30", user:location="NYC" -> "allergic to peanuts", "less sweet"
+
+## How Memory Works ?
+
+Store
+- Session (the conversation stores as events) -> Your Code (application ot callback decides when to save) -> Calls Memory Service (add_session_to_memory(), add_events_to_memory()) -> Stores in the Storage(in-memory * SQLite Memory bank)
+
+## Retrieve
+
+New Session ("Can i have my usual Coffee? ") -> uses Memroy Tool (load_memory or preload_memory()) -> calls Memory Service (search_memory(query) this user's memories only) -> returns Answer ("Sure, less sweet, like last time.")
 
