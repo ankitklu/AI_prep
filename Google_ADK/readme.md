@@ -167,3 +167,19 @@ Store
 
 New Session ("Can i have my usual Coffee? ") -> uses Memroy Tool (load_memory or preload_memory()) -> calls Memory Service (search_memory(query) this user's memories only) -> returns Answer ("Sure, less sweet, like last time.")
 
+## VertexAIMemoryBank
+
+Step 1: Create a Google Cloud Project
+1. Go to console.cloud.google.com
+2. Click the project dropdown at the top, then New Project.
+3. Name it, e.g adk-memory-demo, and click Create.
+4. Note the project ID shown under the name, e.g. adk-memory-demo-123456. you will need it later.
+
+Step 2: Turn on billing
+
+Step 3: Install the glcloud command-line tool
+
+Step 4: Log in and select your project
+
+Step 5: Enable the Vertex AI API
+
